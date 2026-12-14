@@ -2,3 +2,7 @@
 # The Google key (PSI_API_KEY) is set in Netlify's environment variables, never in this repository.
 [build]
   command = "npm run build"
+
+# Netlify's adapter that turns Next.js pages and API routes into Netlify functions.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
