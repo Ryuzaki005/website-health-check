@@ -43,3 +43,22 @@ export interface ScanReport {
   grade: "A" | "B" | "C" | "D" | "F";
   results: CheckResult[];
 }
+
+// BLOCK F — The technical detail at the bottom of the report: a summary of
+// a real Google Lighthouse run (through the PageSpeed Insights API).
+export type LighthouseCategoryId = "performance" | "accessibility" | "best-practices" | "seo";
+
+export interface LighthouseReport {
+  strategy: "mobile" | "desktop"; // which device Lighthouse simulated
+  categories: {
+    id: LighthouseCategoryId;
+    title: string; // e.g. "Accessibility"
+    score: number | null; // 0 to 100, like the Lighthouse gauges
+    issues: { id: string; title: string; displayValue?: string }[]; // failed audits, most important first
+  }[];
+  metrics: { id: string; title: string; displayValue: string; score: number | null }[]; // FCP, LCP, TBT, CLS, Speed Index
+  consoleErrors: { source: string; description: string; url?: string }[]; // errors in the browser console
+  screenshot: string | null; // image of the page as Lighthouse saw it (data: URI)
+  lighthouseVersion: string;
+  fetchedAt: string; // ISO date
+}

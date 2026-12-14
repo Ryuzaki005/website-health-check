@@ -1,0 +1,4 @@
+# Netlify builds the site on every push to main (Next.js is detected automatically).
+# The Google key (PSI_API_KEY) is set in Netlify's environment variables, never in this repository.
+[build]
+  command = "npm run build"

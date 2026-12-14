@@ -3,6 +3,7 @@
 import type { Category, CheckResult, PageWeight, ScanReport } from "@/lib/types";
 import { ResultRow } from "./ResultRow";
 import { WeightPanel } from "./WeightPanel";
+import { LighthousePanel } from "./LighthousePanel";
 
 // BLOCK A — The sections of the report, in the order an owner should read them.
 const SECTIONS: { category: Category; title: string; intro: string }[] = [
@@ -61,7 +62,7 @@ export function Report({ report, weight, weightError }: Props) {
         const results = report.results.filter((r) => r.category === category).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
         if (results.length === 0) return null;
         return (
-          <section key={category} className="border-b border-rule px-6 pt-6 pb-2 last:border-b-0 sm:px-8">
+          <section key={category} className="border-b border-rule px-6 pt-6 pb-2 sm:px-8">
             <h3 className="font-condensed text-xl font-bold">{title}</h3>
             <p className="text-[15px] text-muted">{intro}</p>
             <ul className="mt-2">
@@ -70,6 +71,11 @@ export function Report({ report, weight, weightError }: Props) {
           </section>
         );
       })}
+
+      {/* BLOCK E — At the very bottom, folded: the Lighthouse detail for developers. */}
+      <section className="border-t-2 border-ink p-6 sm:p-8">
+        <LighthousePanel url={report.url} />
+      </section>
     </article>
   );
 }
