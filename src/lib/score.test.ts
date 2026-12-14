@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeScore } from "./score";
-import { extractResources, extractCssUrls, summarize } from "./weight";
+import { extractResources, extractCssUrls, summarize, filesFromPageSpeed } from "./weight";
 import { allowRequest } from "./rateLimit";
 import type { CheckResult } from "./types";
 
@@ -48,5 +48,21 @@ describe("rate limit", () => {
     const ip = "test-" + Math.random();
     for (let i = 0; i < 5; i++) expect(allowRequest(ip)).toBe(true);
     expect(allowRequest(ip)).toBe(false);
+  });
+});
+
+describe("filesFromPageSpeed", () => {
+  it("reads the compressed size Lighthouse calls transferSize", () => {
+    const files = filesFromPageSpeed([
+      { url: "https://site.com/", transferSize: 1200, resourceType: "Document" },
+      { url: "https://site.com/app.js", transferSize: 50000, resourceType: "Script" },
+      { url: "https://site.com/x", resourceType: "Fetch" },
+    ]);
+    expect(files).toEqual([
+      { url: "https://site.com/", bytes: 1200, type: "html" },
+      { url: "https://site.com/app.js", bytes: 50000, type: "script" },
+      { url: "https://site.com/x", bytes: 0, type: "other" },
+    ]);
+    expect(summarize(files, "pagespeed", false, null).totalBytes).toBe(51200);
   });
 });

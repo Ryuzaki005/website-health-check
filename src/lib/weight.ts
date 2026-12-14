@@ -125,10 +125,15 @@ export async function pageSpeedWeight(pageUrl: string, apiKey: string): Promise<
   if (!res.ok) throw new Error(`PageSpeed Insights answered ${res.status}`);
   const data = await res.json();
   const audits = data.lighthouseResult.audits;
-  const items: { url: string; totalBytes: number; resourceType?: string }[] = audits["network-requests"]?.details?.items ?? [];
-  const kind = (t = ""): ResourceType => ({ Document: "html", Script: "script", Stylesheet: "css", Image: "image", Font: "font" } as Record<string, ResourceType>)[t] ?? "other";
-  const files = items.map((i) => ({ url: i.url, bytes: i.totalBytes, type: kind(i.resourceType) }));
+  const files = filesFromPageSpeed(audits["network-requests"]?.details?.items ?? []);
   const lcp = audits["largest-contentful-paint"]?.numericValue;
   return summarize(files, "pagespeed", false, typeof lcp === "number" ? Math.round(lcp / 100) / 10 : null);
 }
 
+
+// BLOCK F — Turn Lighthouse's list of network requests into our files.
+// "transferSize" = bytes that really travelled (compressed): what the data bundle pays.
+export function filesFromPageSpeed(items: { url: string; transferSize?: number; resourceType?: string }[]): { url: string; bytes: number; type: ResourceType }[] {
+  const kind = (t = ""): ResourceType => ({ Document: "html", Script: "script", Stylesheet: "css", Image: "image", Font: "font" } as Record<string, ResourceType>)[t] ?? "other";
+  return items.map((i) => ({ url: i.url, bytes: i.transferSize ?? 0, type: kind(i.resourceType) }));
+}
