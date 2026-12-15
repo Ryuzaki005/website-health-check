@@ -8,6 +8,7 @@ import { analyzeCertificate } from "./checks/certificate";
 import { analyzeDisclosure } from "./checks/disclosure";
 import { analyzeContent } from "./checks/content";
 import { lookupEmailRecords, analyzeSpf, analyzeDmarc } from "./checks/email";
+import { BlockedUrlError } from "./ssrf";
 import { computeScore } from "./score";
 import type { ScanReport } from "./types";
 
@@ -21,15 +22,24 @@ export async function runScan(input: string): Promise<ScanReport> {
   const domain = start.hostname.replace(/^www\./, "");
 
   // BLOCK B — Ask the network everything at once (faster than one after the other).
+  // A request that fails gives null. If the SSRF guard refused it, its reason is kept for BLOCK C.
+  const refusals: BlockedUrlError[] = [];
+  const failed = (err: unknown) => {
+    if (err instanceof BlockedUrlError) refusals.push(err);
+    return null;
+  };
   const [httpsPage, httpProbe, email] = await Promise.all([
-    fetchFollow(httpsUrl.toString(), { decode: true }).catch(() => null),
-    safeRequest(httpUrl.toString(), { method: "GET", maxBytes: 200_000 }).catch(() => null),
+    fetchFollow(httpsUrl.toString(), { decode: true }).catch(failed),
+    safeRequest(httpUrl.toString(), { method: "GET", maxBytes: 200_000 }).catch(failed),
     lookupEmailRecords(domain),
   ]);
 
   // BLOCK C — No https? Read the page over http so we can still check the content.
   let page: (SafeResponse & { redirects: string[] }) | null = httpsPage;
-  if (!page) page = await fetchFollow(httpUrl.toString(), { decode: true }).catch(() => null);
+  if (!page) page = await fetchFollow(httpUrl.toString(), { decode: true }).catch(failed);
+  // Still nothing. If the guard refused the address (for example a name that points to a
+  // private network), say so plainly instead of "could not reach".
+  if (!page && refusals.length > 0) throw refusals[0];
   if (!page) throw new UnreachableError("We could not reach this website. Check the address, or try again in a minute.");
 
   const isHttps = page.url.startsWith("https://");

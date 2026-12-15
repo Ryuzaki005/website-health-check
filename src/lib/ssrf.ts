@@ -24,6 +24,10 @@ for (const [range, bits] of [
 for (const [range, bits] of [
   ["::", 128], ["::1", 128], ["::ffff:0:0", 96], ["64:ff9b::", 96], ["100::", 64],
   ["2001:db8::", 32], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
+  // Three old IPv6 forms that can still lead to a private machine:
+  // ::/96 is "IPv4-compatible" ([::127.0.0.1] is 127.0.0.1), fec0::/10 is the old private
+  // "site-local" range, and 6to4 (2002::/16) carries an IPv4 address ([2002:7f00:1::] is 127.0.0.1).
+  ["::", 96], ["fec0::", 10], ["2002::", 16],
 ] as const) BLOCKED_V6.addSubnet(range, bits, "ipv6");
 
 // BLOCK B — Is this one IP address on the public internet?
