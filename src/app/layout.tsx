@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, IBM_Plex_Sans_Condensed } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 // BLOCK A — The three typefaces of a lab report: text, headings, measured values.
@@ -13,7 +14,14 @@ export const metadata: Metadata = {
   description: "Paste a website address and get a plain-language check-up: HTTPS, certificate, security headers, email spoofing protection, and how many megabytes one visit costs on mobile data.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// BLOCK C — Build every page for each visit, not once at build time: Next.js can only put the
+// visit's nonce (src/proxy.ts) on its scripts while it renders. A page built in advance has
+// no nonce, and the Content-Security-Policy would block all its scripts.
+// `instant = false`: these pages have no static part on purpose (Cache Components would refuse otherwise).
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection(); // wait for a real request before rendering
   return (
     <html lang="en" className={`${sans.variable} ${condensed.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>

@@ -13,10 +13,11 @@ Built for small businesses in West Africa, where most visitors browse on prepaid
 
 - **Next.js route handlers** (`/api/scan`, `/api/weight`) run the checks on the server, in parallel.
 - **SSRF protection:** the server fetches addresses typed by anyone, so every connection goes through a custom DNS lookup that refuses private, loopback, link-local and cloud-metadata addresses at connection time (which also blocks DNS rebinding), on ports 80 and 443 only, re-checked on every redirect. Requests have time and size limits, and each visitor is rate-limited.
-- **Pure, tested rules:** each check is a pure function (facts in, verdicts out), so the rules are unit-tested without network access (38 Vitest tests).
+- **Pure, tested rules:** each check is a pure function (facts in, verdicts out), so the rules are unit-tested without network access (48 Vitest tests).
 - **Page weight:** the server downloads the page and the files it lists (scripts, styles, images, fonts, including those referenced from CSS) and counts compressed bytes. With a `PSI_API_KEY`, it uses Google PageSpeed Insights instead, which also counts files loaded by JavaScript.
 - **Technical details (Lighthouse):** a folded section at the bottom of the report runs a real Google Lighthouse audit through the PageSpeed Insights API, on mobile or desktop: the four scores (performance, accessibility, best practices, SEO), speed metrics (FCP, LCP, TBT, CLS, Speed Index), browser console errors and the main suggestions. It only runs when the visitor opens it, and needs `PSI_API_KEY`.
 - **Email records** are read with DNS over HTTPS (Cloudflare); a failed lookup is reported as "not checked", never as a failure.
+- **Its own headers:** the site passes its own header checks. `src/proxy.ts` sends a strict Content-Security-Policy with a fresh nonce for every page view (no `'unsafe-inline'` scripts, `frame-ancestors 'none'`), so pages are rendered per request. `next.config.ts` adds `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`, and removes `X-Powered-By`. Netlify adds HSTS.
 
 ## What it does not do
 
